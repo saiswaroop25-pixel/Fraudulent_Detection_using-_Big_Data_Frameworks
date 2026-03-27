@@ -1,0 +1,50 @@
+1) Prepare data by running 
+    - python prepare_data.py
+
+2) Install dependencies
+   - pip install -r kafka/requirements.txt
+
+3) Build the docker
+    - docker-compose up --build -d
+    - docker compose ps(to check if all are runnign or not)
+
+4)Phase1 - Training the model
+    In Terminal 1(main terminal):
+      -python kafka/producer_train.py(wait till it prints Teaining data Streaming complete)
+
+    In terminal 2 run spark training job:
+      -docker-compose exec spark spark-submit --packages org.postgresql:postgresql:42.5.0,org.apache.spark:spark-sql-kafka-0-10_2.12:3.5.0 /home/jovyan/work/app/app.py train
+       (wait till it prints Model training complete and saved)
+
+5)Phase2 Running predictions
+
+     In teminal 1
+      -python kafka/producer_test.py(creates live_transactions, it should run don't stop)
+
+     In terminal 2(while ter 1 is still running)
+      -docker compose exec spark spark-submit --packages org.postgresql:postgresql:42.5.0,org.apache.spark:spark-sql-kafka-0-10_2.12:3.5.0 /home/jovyan/work/app.py predict
+
+6) Check Postgre 
+     
+     -open 3rd terminal
+
+     Connect to postgresql
+       -docker compose exec postgres psql -U frauduser -d fraud_detection
+
+    Inside the container , write any sql commands (required):
+      -SELECT * FROM fraudulent_transactions;
+
+7)Exporting results to csv
+
+   -docker-compose exec postgres psql -U frauduser -d fraud_detection -c "COPY fraudulent_transactions TO STDOUT WITH CSV HEADER" > fraudulent_results.csv
+
+docker-compose down -v
+
+8) to run webpage
+
+uvicorn main:app --reload
+
+Browser: Open http://127.0.0.1:8000
+
+9)using streamlit
+streamlit run streamlit_app.py

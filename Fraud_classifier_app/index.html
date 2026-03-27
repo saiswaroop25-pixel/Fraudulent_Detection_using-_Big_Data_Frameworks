@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Live Fraud Classifier</title>
+    <!-- Load Tailwind CSS for styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+    </style>
+</head>
+<body class="bg-gray-100 flex items-center justify-center min-h-screen">
+    <div class="bg-white p-8 rounded-lg shadow-2xl w-full max-w-lg">
+        <h1 class="text-3xl font-bold mb-6 text-center text-gray-800">Live Transaction Classifier</h1>
+        
+        <!-- Input Form -->
+        <form id="fraud-form" class="space-y-4">
+            
+            <div>
+                <label for="type" class="block text-sm font-medium text-gray-700">Transaction Type</label>
+                <select id="type" name="type" required class="mt-1 block w-full p-3 border border-gray-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500">
+                    <option>PAYMENT</option>
+                    <option>CASH_OUT</option>
+                    <option>TRANSFER</option>
+                    <option>CASH_IN</option>
+                    <option>DEBIT</option>
+                </select>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                    <label for="step" class="block text-sm font-medium text-gray-700">Time Step (e.g., 177)</label>
+                    <input type="number" id="step" name="step" value="177" required class="mt-1 block w-full p-3 border border-gray-300 rounded-md shadow-sm">
+                </div>
+                <div>
+                    <label for="amount" class="block text-sm font-medium text-gray-700">Amount</label>
+                    <input type="number" step="any" id="amount" name="amount" value="382960.64" required class="mt-1 block w-full p-3 border border-gray-300 rounded-md shadow-sm">
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                    <label for="oldbalanceOrg" class="block text-sm font-medium text-gray-700">Origin Old Balance</label>
+                    <input type="number" step="any" id="oldbalanceOrg" name="oldbalanceOrg" value="382960.64" required class="mt-1 block w-full p-3 border border-gray-300 rounded-md shadow-sm">
+                </div>
+                <div>
+                    <label for="newbalanceOrig" class="block text-sm font-medium text-gray-700">Origin New Balance</label>
+                    <input type="number" step="any" id="newbalanceOrig" name="newbalanceOrig" value="0" required class="mt-1 block w-full p-3 border border-gray-300 rounded-md shadow-sm">
+                </div>
+            </div>
+
+             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                    <label for="oldbalanceDest" class="block text-sm font-medium text-gray-700">Dest. Old Balance</label>
+                    <input type="number" step="any" id="oldbalanceDest" name="oldbalanceDest" value="0" required class="mt-1 block w-full p-3 border border-gray-300 rounded-md shadow-sm">
+                </div>
+                <div>
+                    <label for="newbalanceDest" class="block text-sm font-medium text-gray-700">Dest. New Balance</label>
+                    <input type="number" step="any" id="newbalanceDest" name="newbalanceDest" value="0" required class="mt-1 block w-full p-3 border border-gray-300 rounded-md shadow-sm">
+                </div>
+            </div>
+
+            <button type="submit" class="w-full bg-indigo-600 text-white p-3 rounded-md font-semibold text-lg hover:bg-indigo-700 transition duration-300">
+                Classify Transaction
+            </button>
+        </form>
+
+        <!-- Result Display Area -->
+        <div id="result-container" class="mt-8 p-6 rounded-lg hidden">
+            <h2 class="text-2xl font-bold text-center" id="result-label"></h2>
+            <p class="text-lg text-center text-gray-600" id="result-confidence"></p>
+        </div>
+
+    </div>
+
+    <script>
+        const form = document.getElementById('fraud-form');
+        const resultContainer = document.getElementById('result-container');
+        const resultLabel = document.getElementById('result-label');
+        const resultConfidence = document.getElementById('result-confidence');
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault(); // Prevent default form submission
+
+            // 1. Get data from the form
+            const formData = new FormData(form);
+            const data = {};
+            formData.forEach((value, key) => {
+                // Convert numeric fields from string to number
+                data[key] = (key === 'type') ? value : parseFloat(value);
+            });
+
+            // 2. Send data to the FastAPI server
+            try {
+                const response = await fetch('/classify', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(data)
+                });
+
+                if (!response.ok) {
+                    throw new Error('Network response was not ok');
+                }
+
+                const result = await response.json();
+
+                // 3. Display the result
+                displayResult(result);
+
+            } catch (error) {
+                console.error('Error:', error);
+                resultLabel.textContent = 'Error';
+                resultConfidence.textContent = 'Could not get prediction from API.';
+                resultContainer.className = 'mt-8 p-6 rounded-lg bg-gray-200';
+                resultContainer.classList.remove('hidden');
+            }
+        });
+
+        function displayResult(result) {
+            resultConfidence.textContent = `Model Confidence: ${result.confidence}`;
+            
+            if (result.is_fraud === 1) {
+                resultLabel.textContent = 'FRAUD';
+                resultContainer.className = 'mt-8 p-6 rounded-lg bg-red-100 border border-red-400';
+            } else {
+                resultLabel.textContent = 'Not Fraud';
+                resultContainer.className = 'mt-8 p-6 rounded-lg bg-green-100 border border-green-400';
+            }
+            
+            resultContainer.classList.remove('hidden');
+        }
+    </script>
+</body>
+</html>

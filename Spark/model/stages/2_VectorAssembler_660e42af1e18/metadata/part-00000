@@ -1,0 +1,1 @@
+{"class":"org.apache.spark.ml.feature.VectorAssembler","timestamp":1762605673908,"sparkVersion":"3.5.0","uid":"VectorAssembler_660e42af1e18","paramMap":{"outputCol":"features","inputCols":["step","amount","oldbalanceOrg","newbalanceOrig","oldbalanceDest","newbalanceDest","typeVec"]},"defaultParamMap":{"handleInvalid":"error","outputCol":"VectorAssembler_660e42af1e18__output"}}
